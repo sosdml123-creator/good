@@ -14,7 +14,7 @@ const OFFICIAL_DOMAINS = [
   'lottemart.com', 'mcdonalds.co.kr', 'mega-mgccoffee.com', 'megamart.com', 'momstouch.co.kr', 'nongshimmall.com',
   'nonghyupmall.com', 'orionworld.com', 'paikdabang.com', 'paris.co.kr', 'samyangfoods.com',
   'shinsegaegroupnewsroom.com', 'starbucks.co.kr', 'sungsimdang.co.kr', 'sungsimdangmall.co.kr', 'theventi.co.kr',
-  'tlj.co.kr', 'yoajung.co.kr',
+  'tlj.co.kr', 'yoajung.co.kr', 'dunkindonuts.co.kr', 'nenechicken.com', 'udon0410.com',
   // 쇼핑몰 상품 사진
   'coupangcdn.com', 'ssgcdn.com', '011st.com', 'gdimg.gmarket.co.kr', 'contents.lotteon.com',
   'img-cf.kurly.com', 'product-image.kurly.com',
