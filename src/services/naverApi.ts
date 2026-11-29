@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { PendingProduct, ProductCategory } from '../types';
 import { fetchWithTimeout } from '../utils/networkUtils';
 import type { FoodTrendSignal } from '../utils/foodTrend';
+import { isOfficialPhotoUrl } from '../../api/_lib/officialPhoto.js';
 import { REAL_NEW_PRODUCTS_DATABASE } from '../data/realNewProducts';
 import {
   ILLUSTRATION_PEACH,
@@ -1694,18 +1695,13 @@ export const searchHighResProductImages = async (
 
   // 2. 네이버 이미지 검색 API (실물 패키지컷 및 매장 진열컷)
   try {
-    const imgRes = await callNaverApi('image', `${query} 패키지`, 'sim', 8);
+    const imgRes = await callNaverApi('image', `${query} 패키지`, 'sim', 30);
     if (imgRes.items) {
       for (const item of imgRes.items) {
         const link = item.link || item.thumbnail;
-        if (link) {
-          const isRetailCdn = link.includes('phinf.naver.net') || link.includes('coupangcdn') || link.includes('emart') || link.includes('bgfretail');
-          addCandidate(
-            link,
-            item.title || productName,
-            isRetailCdn ? '공식 패키지컷' : '실물 제품 컷',
-            isRetailCdn
-          );
+        // 블로그·SNS·커뮤니티 사진은 저작권 때문에 후보에 올리지 않습니다.
+        if (link && isOfficialPhotoUrl(link)) {
+          addCandidate(link, item.title || productName, '공식 패키지컷', true);
         }
       }
     }

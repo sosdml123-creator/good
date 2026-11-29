@@ -296,10 +296,10 @@ export const ProductIntakeTab: React.FC<ProductIntakeTabProps> = ({ isDark }) =>
             <strong className={titleText}>공식 홈페이지</strong> — 편의점·카페 전용 수집기에 이디야를 추가하고, 이마트·롯데마트·동서식품·성심당·한정선 등은 공식 뉴스·상품 페이지와 상세 글을 탐색합니다. 출시 근거가 있는 먹거리만 사진 검수를 거쳐 담습니다.
           </p>
           <p>
-            <strong className={titleText}>뉴스·블로그</strong> — 마트·편의점, 카페, 식품 제조사, 베이커리·디저트, 외식 브랜드와 지역 가게의 최근 30일 출시 소식을 찾습니다. 아래 기본 목록에 없는 브랜드도 원문 근거가 확인되면 수집합니다. 가격·출시일은 추정하지 않습니다.
+            <strong className={titleText}>뉴스·블로그</strong> — 마트·편의점, 카페, 식품 제조사, 베이커리·디저트, 외식 브랜드의 최근 출시 소식을 찾습니다. 아래 기본 목록에 없는 브랜드는 뉴스에서 원문 근거가 확인될 때만 수집합니다(블로그에만 나온 동네 가게는 제외). 가격·출시일은 추정하지 않습니다.
           </p>
           <p>
-            <strong className={titleText}>사진</strong> — 제품 사진이 확인된 상품만 담습니다. 사진이 없거나 사람이 나온 사진뿐인 상품은 제외하고 다음 수집 때 다시 찾습니다.
+            <strong className={titleText}>사진</strong> — 공식 홈페이지·쇼핑몰·보도자료에서 제품 사진이 확인된 상품만 담습니다. 블로그·SNS·커뮤니티의 개인 사진은 저작권 때문에 가져오지 않습니다. 사진이 없거나 사람이 나온 사진뿐인 상품은 제외하고 다음 수집 때 다시 찾습니다.
           </p>
           {!isNaverCollectAvailable && !pendingSetupError && (
             <p className="text-amber-600 dark:text-amber-400">

@@ -1,17 +1,20 @@
 /**
  * 수집 상품의 제품 사진 확보·검수 (서버 전용)
  *  - 이미지가 없는 상품은 네이버 이미지 검색으로 제품 사진 후보를 찾습니다.
+ *  - 저작권 때문에 공식 홈페이지·쇼핑몰·보도자료 사진만 씁니다 (officialPhoto.js). 블로그·SNS·커뮤니티 사진은 제외합니다.
  *  - 기사 대표 이미지·검색 이미지는 AI 로 "제품 사진인지 / 사람이 나오는지" 확인한 뒤에만 씁니다.
  *  - 확인된 제품 사진이 없는 상품은 image 를 비워 두며, 호출한 쪽에서 저장하지 않습니다.
  */
 
 import { askAiForJson } from './aiJson.js';
 import { searchNaver } from './intakeSearch.js';
+import { isOfficialPhotoUrl } from './officialPhoto.js';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const AI_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 const MAX_SEARCH_CANDIDATES = 4;
+const SEARCH_DISPLAY = 30;
 const CONCURRENCY = 10;
 
 /** 공식 홈페이지 상품 목록에서 가져온 이미지는 제품 컷이므로 그대로 씁니다. */
@@ -19,11 +22,10 @@ const isOfficialImage = (row) => /^(cu|seven|starbucks|mega|paik|ediya)-/.test(r
 
 const toHttps = (url) => String(url || '').replace(/^http:\/\//, 'https://');
 
-/** 커뮤니티 퍼온 사진, 1년 넘은 네이버 뉴스 자료 사진은 신제품 사진일 수 없어 후보에서 뺍니다. */
+/** 1년 넘은 네이버 뉴스 자료 사진은 신제품 사진일 수 없어 후보에서 뺍니다. */
 function isUnusableImageUrl(url) {
   let full = url;
   try { full = `${url} ${decodeURIComponent(new URL(url).searchParams.get('src') || '')}`; } catch { /* 그대로 검사 */ }
-  if (/dcimg\d*\.dcinside|dcinside\.com|fmkorea|theqoo|ruliweb|instiz/i.test(full)) return true;
   const dated = full.match(/imgnews\.naver\.net\/image\/\d+\/(\d{4})\/(\d{2})\/(\d{2})\//);
   return Boolean(dated && Date.now() - Date.parse(`${dated[1]}-${dated[2]}-${dated[3]}`) > 365 * 86400000);
 }
@@ -50,10 +52,11 @@ export function upgradeNaverThumbnail(url) {
 async function searchImageCandidates(row, naver) {
   const query = `${row.brand && row.brand !== '기타' ? `${row.brand} ` : ''}${row.name}`;
   try {
-    const items = await searchNaver('image', query, MAX_SEARCH_CANDIDATES + 2);
+    const items = await searchNaver('image', query, SEARCH_DISPLAY);
     return items
       .map((it) => ({ url: toHttps(it.link), checkUrl: toHttps(it.thumbnail || it.link), fallbackUrl: toHttps(it.thumbnail) }))
-      .filter((c) => /^https:\/\//.test(c.url) && /^https:\/\//.test(c.checkUrl))
+      // 블로그 사진이 검색 상위에 많아 넉넉히 받은 뒤 공식 출처만 남깁니다.
+      .filter((c) => /^https:\/\//.test(c.url) && /^https:\/\//.test(c.checkUrl) && isOfficialPhotoUrl(c.url))
       .slice(0, MAX_SEARCH_CANDIDATES);
   } catch {
     return [];
@@ -87,6 +90,7 @@ async function pickProductPhoto(engine, row, images, deadline) {
       + '앱 상품 목록의 대표 사진으로 쓸 수 있는 이미지 중 가장 좋은 것의 번호를 고르세요.\n'
       + '- 쓸 수 있는 사진: 위 상품(또는 같은 상품으로 보이는 것)의 포장이나 음식·음료 자체가 주인공으로 또렷하게 보이는 사진.\n'
       + '- 쓸 수 없는 사진: 다른 상품, 여러 상품을 늘어놓은 단체 사진, 로고·매장·행사·공장·회사 건물 사진, 글자나 표·그래프가 대부분인 이미지, 기사용 자료 사진, 사람의 얼굴이나 몸이 보이는 사진(모델·연예인·직원이 상품을 들고 있는 홍보 사진 포함).\n'
+      + '- 개인이 직접 찍은 후기 사진도 쓸 수 없음: 집·카페·식당 테이블에서 접시·컵·소품과 함께 찍은 사진, 손이나 먹던 음식이 보이는 사진, 블로그 워터마크·닉네임이 있는 사진. 제조사·브랜드·쇼핑몰의 공식 상품 사진(흰 배경 누끼, 패키지컷, 연출된 광고컷)만 고르세요.\n'
       + '- 상품명이 실제 제품 이름이 아니라 기사 제목·문장·홍보 문구로 보이면 무조건 0.\n'
       + '확실하지 않으면 0. 쓸 수 있는 사진이 없으면 0.\n'
       + '형식: {"best": 번호}',
@@ -122,7 +126,7 @@ export async function attachProductImages(rows, { deadline, naver, engine }) {
 
     const seen = new Set();
     const candidates = [...articleImage, ...(await searchImageCandidates(row, naver))]
-      .filter((c) => !isUnusableImageUrl(c.url) && !isUnusableImageUrl(c.checkUrl) && !seen.has(c.url) && seen.add(c.url));
+      .filter((c) => isOfficialPhotoUrl(c.url) && !isUnusableImageUrl(c.url) && !isUnusableImageUrl(c.checkUrl) && !seen.has(c.url) && seen.add(c.url));
     const downloaded = await Promise.all(candidates.map(async (c) => ({ ...c, image: await downloadImage(c.checkUrl) })));
     const usable = downloaded.filter((c) => c.image);
     if (usable.length === 0 || Date.now() > deadline) return;
@@ -141,7 +145,8 @@ export async function attachProductImages(rows, { deadline, naver, engine }) {
       row.image = chosen.url;
     } else {
       const hiRes = upgradeNaverThumbnail(chosen.fallbackUrl);
-      row.image = hiRes && await downloadImage(hiRes) ? hiRes : chosen.fallbackUrl;
+      row.image = hiRes && await downloadImage(hiRes) ? hiRes
+        : isOfficialPhotoUrl(chosen.fallbackUrl) ? chosen.fallbackUrl : '';
     }
   };
 

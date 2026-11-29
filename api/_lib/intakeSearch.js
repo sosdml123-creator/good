@@ -39,6 +39,7 @@ const FOOD_ARTICLE = /식품|음료|커피|라떼|녹차|홍차|밀크티|주스
 // 기사 제목·문장 조각을 상품명으로 잘못 가져오는 것을 막습니다.
 const SENTENCE_ENDING = /(습니다|합니다|했다|한다|됐다|된다|이다|였다|었다|았다|세요|해요|어요|아요|네요|군요|까요|지요|죠)$/;
 const GENERIC_NAME = /^(k-?푸드|k-?디저트|신제품|신메뉴|신상품?|디저트|간식|메뉴|사이드\s*메뉴|한정판|시즌\s*메뉴|먹거리|화제|인기|대박)$/i;
+const VENUE = /백화점|아울렛|더현대|전통시장|^편의점$/;
 const PARTICLE_START = /^(를|을|은|는|이|가|에|의|와|과|도|로|된|한|및)\s/;
 
 export function looksLikeProductName(name, article) {
@@ -65,8 +66,11 @@ export function candidateFromEvidence(article, candidate, type) {
   const name = decodeEntities(candidate.name).trim();
   const evidence = `${article.title} ${article.summary}`;
   let entry = INTAKE_BRANDS.find(([needle, brand]) => compact(brand) === compact(candidate.brand) && compact(evidence).includes(compact(needle)));
-  // 등록되지 않은 지역 가게·신생 브랜드도 원문에 이름과 출시 근거가 있으면 수집합니다.
-  if (!entry && typeof candidate.brand === 'string' && candidate.brand.trim().length >= 2
+  // 백화점·아울렛·시장 같은 판매 장소는 브랜드가 아닙니다.
+  if (!entry && VENUE.test(String(candidate.brand || ''))) return null;
+  // 등록되지 않은 지역 가게·신생 브랜드는 뉴스에 이름과 출시 근거가 있을 때만 수집합니다.
+  // 블로그에만 나온 동네 가게는 공식 사진이 없고 대부분 반려되어 제외합니다.
+  if (!entry && type !== 'blog' && typeof candidate.brand === 'string' && candidate.brand.trim().length >= 2
     && candidate.brand.length <= 40 && !BLOCKED.test(candidate.brand) && !/^(기타|카페|빵집|베이커리|마트|식품|브랜드)$/.test(candidate.brand)
     && compact(evidence).includes(compact(candidate.brand))
     && ['store', 'restaurant', 'manufacturer'].includes(candidate.kind)
