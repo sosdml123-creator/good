@@ -18,7 +18,7 @@ const SEARCH_DISPLAY = 30;
 const CONCURRENCY = 10;
 
 /** 공식 홈페이지 상품 목록에서 가져온 이미지는 제품 컷이므로 그대로 씁니다. */
-const isOfficialImage = (row) => /^(cu|seven|starbucks|mega|paik|ediya)-/.test(row.id) && Boolean(row.image);
+const isOfficialImage = (row) => /^(cu|seven|starbucks|mega|paik|ediya|twosome)-/.test(row.id) && Boolean(row.image);
 
 const toHttps = (url) => String(url || '').replace(/^http:\/\//, 'https://');
 

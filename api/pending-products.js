@@ -22,7 +22,7 @@ import {
 import { collectMfdsProducts } from './_lib/mfdsProducts.js';
 import { attachProductImages } from './_lib/productImages.js';
 import { getAiEngine } from './_lib/aiJson.js';
-import { crawlStarbucksNew, crawlMegaNew, crawlPaikNew, crawlEdiyaNew } from './_lib/cafeCrawlers.js';
+import { crawlStarbucksNew, crawlMegaNew, crawlPaikNew, crawlEdiyaNew, crawlTwosomeNew } from './_lib/cafeCrawlers.js';
 import { collectSearchProducts, searchConfigured } from './_lib/intakeSearch.js';
 import { collectOfficialProducts } from './_lib/officialIntake.js';
 import { INTAKE_CATALOG, canonicalIntakeBrand } from './_lib/intakeCatalog.js';
@@ -36,6 +36,7 @@ const TABLE_MISSING_MESSAGE = 'pending_products 테이블이 아직 없습니다
 
 const SOURCES = {
   ediya: { label: '이디야 공식 신메뉴', run: () => crawlEdiyaNew() },
+  twosome: { label: '투썸플레이스 공식 신메뉴', run: () => crawlTwosomeNew() },
   official: { label: '유통·제조사·카페·베이커리 공식 페이지', run: (query, deadline) => collectOfficialProducts(query, deadline) },
   starbucks: { label: '스타벅스 공식 신메뉴', run: () => crawlStarbucksNew() },
   mega: { label: '메가MGC커피 공식 신메뉴', run: () => crawlMegaNew() },
@@ -53,8 +54,8 @@ const SOURCES = {
     run: (query, deadline) => collectSearchProducts('news', query, deadline),
   },
 };
-const DIRECT_BRANDS = { CU: 'cu', '세븐일레븐': 'seven', '스타벅스': 'starbucks', '메가MGC커피': 'mega', '빽다방': 'paik', '이디야커피': 'ediya' };
-const STORE_SOURCES = ['cu', 'seven', 'starbucks', 'mega', 'paik', 'ediya', 'official'];
+const DIRECT_BRANDS = { CU: 'cu', '세븐일레븐': 'seven', '스타벅스': 'starbucks', '메가MGC커피': 'mega', '빽다방': 'paik', '이디야커피': 'ediya', '투썸플레이스': 'twosome' };
+const STORE_SOURCES = ['cu', 'seven', 'starbucks', 'mega', 'paik', 'ediya', 'twosome', 'official'];
 const ALL_SOURCES = [...STORE_SOURCES, 'news', 'blog', 'mfds'];
 
 const EDITABLE_COLUMNS = {
@@ -126,9 +127,12 @@ export async function insertNewRows(db, rows, imageOptions) {
   }
 
   // 예전에 이미 나온 제품(과거 기사·블로그 언급)은 신제품이 아니므로 걸러냅니다.
-  const checked = await splitAlreadyReleased(fresh, {
+  // 투썸 공식 NEW 표시 상품은 해마다 다시 내는 시즌 케이크도 지금의 신상이므로 과거 언급으로 거르지 않습니다.
+  const isSeasonalOfficial = (row) => row.id.startsWith('twosome-');
+  const checked = await splitAlreadyReleased(fresh.filter((row) => !isSeasonalOfficial(row)), {
     deadline: Math.min(imageOptions.deadline - 5000, Date.now() + 25000),
   });
+  checked.fresh.unshift(...fresh.filter(isSeasonalOfficial));
   if (checked.old.length > 0) {
     // 다음 수집 때 다시 검색하지 않도록 사유와 함께 반려 상태로 기록합니다.
     await db('pending_products?on_conflict=id', {

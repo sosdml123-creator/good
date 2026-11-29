@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { parseStarbucksProducts, parseMegaProducts, parsePaikProducts } from '../../api/_lib/cafeCrawlers.js';
+import { parseStarbucksProducts, parseMegaProducts, parsePaikProducts, parseTwosomeProducts } from '../../api/_lib/cafeCrawlers.js';
+import { isFoodProduct } from '../../api/_lib/storeCrawlers.js';
 import { normalizeArticle, candidateFromEvidence, searchNaver } from '../../api/_lib/intakeSearch.js';
 import handler, { insertNewRows } from '../../api/pending-products.js';
 
@@ -25,6 +26,20 @@ describe('공식 신메뉴 수집', () => {
   it('빽다방 변경된 슬라이드 구조를 읽는다', () => {
     const rows = parsePaikProducts('new_menu_slider <div class="swiper-slide"><img src="https://paikdabang.com/tea.png"><p class="best_tit">호지차라떼 (HOT)</p></div>');
     expect(rows[0]).toMatchObject({ name: '호지차라떼 (HOT)', brand: '빽다방', image: 'https://paikdabang.com/tea.png' });
+  });
+  it('투썸 NEW 홀케이크는 이름에 케이크가 없어도 디저트로 가져오고 굿즈·기존 메뉴는 제외한다', () => {
+    const item = (MENU_CD, MENU_NM, GRT_CD = '4', BADG_NM = 'New') => ({ MENU_CD, MENU_NM, GRT_CD, BADG_NM, MENU_IMG_02: '/menu_image/a.jpg?width=276' });
+    const rows = parseTwosomeProducts({ fetchResultListSet: [
+      item('1', '패딩 베어'), item('2', '브라우니 루돌프'), item('3', '크림탑 스초생(크초생)'),
+      item('4', '바스크 치즈 케이크(고르곤졸라)'), item('5', '곰 접시', '5'), item('6', '스초생', '4', 'Best'),
+    ] });
+    expect(rows.map(r => r.name)).toEqual(['패딩 베어', '브라우니 루돌프', '크림탑 스초생', '바스크 치즈 케이크(고르곤졸라)']);
+    expect(rows[0]).toMatchObject({ id: 'twosome-1', category: '빵·디저트', sub_category: '케이크', image: 'https://mo.twosome.co.kr/menu_image/a.jpg', price: 0 });
+    expect(() => parseTwosomeProducts({})).toThrow();
+  });
+  it('음식 이름 속 짧은 단어를 생활용품으로 오인하지 않는다', () => {
+    for (const name of ['브라우니', '패딩 베어', '크림 파스타', '파스퇴르 우유', '미니모찌']) expect(isFoodProduct(name)).toBe(true);
+    for (const name of ['신신파스', '미니모 칫솔', '롱패딩', '스포츠브라']) expect(isFoodProduct(name)).toBe(false);
   });
   it('사이트 구조 변경을 빈 성공으로 숨기지 않는다', () => {
     expect(() => parseMegaProducts('<html>점검중</html>')).toThrow();
@@ -107,7 +122,7 @@ it('승인 재시도 시 동일 상품 ID를 사용하고 기존 제품 평점�
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, approved: [{ pendingId: pending.id, productId: 'prod-intake-cu-123' }] }));
   }
-  const inserts = writes.filter(w => w.method === 'POST');
+  const inserts = writes.filter(w => w.method === 'POST' && w.url.includes('/rest/v1/products?'));
   expect(inserts).toHaveLength(2);
   expect(inserts.every(w => w.headers.Prefer.includes('ignore-duplicates'))).toBe(true);
   expect(JSON.parse(inserts[0].body)[0].id).toBe(JSON.parse(inserts[1].body)[0].id);

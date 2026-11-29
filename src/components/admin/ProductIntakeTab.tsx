@@ -293,7 +293,7 @@ export const ProductIntakeTab: React.FC<ProductIntakeTabProps> = ({ isDark }) =>
 
         <div className={`p-3 rounded-xl border text-[11px] space-y-1 ${isDark ? 'border-slate-800 bg-slate-950/50 text-slate-400' : 'border-slate-200 bg-slate-50/70 text-slate-500'}`}>
           <p>
-            <strong className={titleText}>공식 홈페이지</strong> — 편의점·카페 전용 수집기에 이디야를 추가하고, 이마트·롯데마트·동서식품·성심당·한정선 등은 공식 뉴스·상품 페이지와 상세 글을 탐색합니다. 출시 근거가 있는 먹거리만 사진 검수를 거쳐 담습니다.
+            <strong className={titleText}>공식 홈페이지</strong> — 편의점·카페 전용 수집기(이디야·투썸 포함)로 공식 신상품을 가져오고,이마트·롯데마트·동서식품·성심당·한정선 등은 공식 뉴스·상품 페이지와 상세 글을 탐색합니다. 출시 근거가 있는 먹거리만 사진 검수를 거쳐 담습니다.
           </p>
           <p>
             <strong className={titleText}>뉴스·블로그</strong> — 마트·편의점, 카페, 식품 제조사, 베이커리·디저트, 외식 브랜드의 최근 출시 소식을 찾습니다. 아래 기본 목록에 없는 브랜드는 뉴스에서 원문 근거가 확인될 때만 수집합니다(블로그에만 나온 동네 가게는 제외). 가격·출시일은 추정하지 않습니다.

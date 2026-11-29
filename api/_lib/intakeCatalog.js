@@ -30,7 +30,7 @@ const official = {
   '도미노피자': ['https://web.dominos.co.kr/goods/list?dsp_ctgr=C0101'],
 };
 
-const direct = new Set(['이디야커피', '스타벅스', '메가MGC커피', '빽다방', 'CU', '세븐일레븐']);
+const direct = new Set(['이디야커피', '스타벅스', '메가MGC커피', '빽다방', '투썸플레이스', 'CU', '세븐일레븐']);
 export const INTAKE_CATALOG = Object.entries(groups).flatMap(([group, brands]) => brands.map(brand => ({
   brand, group,
   kind: group === '마트·편의점·유통' ? 'store' : group === '식품·음료 제조사' ? 'manufacturer' : 'restaurant',
