@@ -58,8 +58,16 @@ const markAdminBrowser = async (): Promise<void> => {
   }
 };
 
+// 검색·광고 크롤러, 링크 미리보기, 자동화 브라우저의 User-Agent (카카오톡·네이버·다음 앱 사용자는 걸리지 않습니다).
+const BOT_UA = /bot\b|bot[\/;)-]|crawl|spider|slurp|mediapartners|google-inspectiontool|googleother|google-read-aloud|apis-google|feedfetcher|headless|lighthouse|pagespeed|phantomjs|puppeteer|playwright|selenium|facebookexternalhit|meta-externalagent|kakaotalk-scrap|yeti\/|daumoa|bingpreview|web preview/i;
+
+/** 자동 수집(봇) 접속 여부. 방문자 집계에서 제외합니다. */
+const isAutomatedVisit = (): boolean =>
+  navigator.webdriver === true || BOT_UA.test(navigator.userAgent.replace(/cubot/gi, '')); // CUBOT은 휴대폰 제조사
+
 /** PC 사이트 방문 1건을 Supabase pc_visits에 남깁니다 (관리자 대시보드 PC 방문자 카드용). */
 const recordPcVisit = async (): Promise<void> => {
+  if (isAutomatedVisit()) return;
   try {
     let visitorId = localStorage.getItem(PC_VISITOR_KEY);
     if (!visitorId) {
