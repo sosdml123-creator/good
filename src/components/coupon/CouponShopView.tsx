@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Gift,
-  Copy,
-  Check,
   ChevronRight,
   Ticket,
-  CheckCircle2,
   Search,
   Loader2,
   PlayCircle,
@@ -14,9 +11,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { ECouponDetail, ECouponItem, PurchasedECoupon } from '../../types';
-import { AdRewardStatus, couponImageSrc, couponThumbSrc, fetchAdRewardStatus, fetchCouponCatalog, fetchCouponDetail, getStoredCouponCatalog } from '../../services/couponApi';
+import { AdRewardStatus, couponThumbSrc, fetchAdRewardStatus, fetchCouponCatalog, fetchCouponDetail, getStoredCouponCatalog } from '../../services/couponApi';
 import { isNative, lastRewardedAdError, showRewardedAd } from '../../services/admobService';
 import { filterBySearch } from '../../utils/searchAlias';
+import { CouponDetailModal, MyCouponBox } from './MyCouponBox';
 
 const PAGE_SIZE = 20;
 const MAIN_CATEGORIES = ['커피/음료', '편의점', '베이커리/도넛', '치킨', '버거', '피자', '아이스크림', '외식'];
@@ -27,14 +25,11 @@ const SORT_OPTIONS = [
 ] as const;
 type SortId = typeof SORT_OPTIONS[number]['id'];
 
-const formatDate = (value?: string) => (value ? value.slice(0, 10).replace(/-/g, '.') : '');
-
 export const CouponShopView: React.FC = () => {
   const {
     purchasedCoupons,
     refreshPurchasedCoupons,
     purchaseCoupon,
-    useCoupon,
     userPoints,
     applyServerPoints,
     openLoginModal
@@ -118,7 +113,6 @@ export const CouponShopView: React.FC = () => {
   const [isExchanging, setIsExchanging] = useState(false);
   const [selectedUserCoupon, setSelectedUserCoupon] = useState<PurchasedECoupon | null>(null);
   const [isRecentCouponsOpen, setIsRecentCouponsOpen] = useState(false);
-  const [copiedBarcode, setCopiedBarcode] = useState(false);
 
   const unusedCount = purchasedCoupons.filter(c => !c.isUsed).length;
 
@@ -219,12 +213,6 @@ export const CouponShopView: React.FC = () => {
       setGoodsDetail(null);
       setSelectedUserCoupon(issued);
     }
-  };
-
-  const handleCopyBarcode = (barcode: string) => {
-    navigator.clipboard.writeText(barcode.replace(/-/g, ''));
-    setCopiedBarcode(true);
-    setTimeout(() => setCopiedBarcode(false), 2000);
   };
 
   const chipClass = (active: boolean) =>
@@ -559,159 +547,9 @@ export const CouponShopView: React.FC = () => {
         </div>
       )}
 
-      {/* 5. 교환한 쿠폰 상세 모달 (바코드 이미지 / 쿠폰번호) */}
-      {selectedUserCoupon && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div
-            className="w-full max-w-[380px] max-h-[90vh] bg-white rounded-3xl overflow-y-auto no-scrollbar shadow-2xl flex flex-col relative"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Close Button */}
-            <button
-              onClick={() => setSelectedUserCoupon(null)}
-              className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-sm hover:bg-gray-200 transition-colors z-10"
-            >
-              ✕
-            </button>
-
-            {/* Top Brand Banner */}
-            <div className="bg-gradient-to-r from-gray-900 to-slate-800 p-5 text-white text-center pt-7">
-              <span className="text-[11px] font-extrabold bg-white/20 px-2.5 py-0.5 rounded-full">
-                {selectedUserCoupon.brand}
-              </span>
-              <h3 className="text-[16px] font-black mt-2">{selectedUserCoupon.name}</h3>
-              <p className="text-[11px] text-gray-300 mt-0.5">유효기간: ~ {formatDate(selectedUserCoupon.expiresAt)}</p>
-            </div>
-
-            <div className="p-6 text-center space-y-4">
-              {/* Used Status Stamp */}
-              {selectedUserCoupon.isUsed && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-600 rounded-xl py-2 px-3 text-[12px] font-black flex items-center justify-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>사용 완료로 표시한 쿠폰 ({formatDate(selectedUserCoupon.usedAt) || '사용완료'})</span>
-                </div>
-              )}
-
-              <div className={`bg-[#F8F9FA] p-4 rounded-2xl border border-gray-200 flex flex-col items-center justify-center ${
-                selectedUserCoupon.isUsed ? 'grayscale opacity-40' : ''
-              }`}>
-                {selectedUserCoupon.couponImgUrl && (
-                  <img
-                    src={couponImageSrc(selectedUserCoupon.couponImgUrl)}
-                    alt="쿠폰 바코드"
-                    className="w-full rounded-xl bg-white"
-                  />
-                )}
-
-                {selectedUserCoupon.barcodeNumber && (
-                  <div className="mt-3 flex items-center justify-center gap-2">
-                    <span className="font-mono text-[16px] font-black tracking-widest text-gray-900 select-text">
-                      {selectedUserCoupon.barcodeNumber}
-                    </span>
-                    <button
-                      onClick={() => handleCopyBarcode(selectedUserCoupon.barcodeNumber)}
-                      className="p-1 text-gray-400 hover:text-gray-700 transition-colors"
-                      title="쿠폰번호 복사"
-                    >
-                      {copiedBarcode ? (
-                        <Check className="w-4 h-4 text-emerald-500" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <p className="text-[11px] text-gray-500">
-                매장 결제 시 위 바코드를 직원에게 제시하거나 키오스크에 스캔하세요.
-              </p>
-
-              {/* Toggle Used Status Button */}
-              <div className="pt-2 flex gap-2">
-                <button
-                  onClick={() => {
-                    useCoupon(selectedUserCoupon.id);
-                    setSelectedUserCoupon(prev => prev ? { ...prev, isUsed: !prev.isUsed, usedAt: prev.isUsed ? undefined : new Date().toISOString() } : null);
-                  }}
-                  className={`flex-1 py-3 rounded-xl font-bold text-[13px] transition-all flex items-center justify-center gap-1.5 ${
-                    selectedUserCoupon.isUsed
-                      ? 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{selectedUserCoupon.isUsed ? '미사용으로 되돌리기' : '사용 완료로 표시하기'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 6. 내가 교환한 e쿠폰 목록 팝업 */}
-      {isRecentCouponsOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
-          <div
-            className="w-full max-w-[430px] bg-white rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto no-scrollbar shadow-2xl flex flex-col p-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-              <h3 className="text-[16px] font-black text-gray-900 flex items-center gap-1.5">
-                <Ticket className="w-4 h-4 text-amber-600" />
-                <span>내가 교환한 e쿠폰 목록</span>
-              </h3>
-              <button
-                onClick={() => setIsRecentCouponsOpen(false)}
-                className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center font-bold text-sm hover:bg-gray-200"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 pt-3">
-              {purchasedCoupons.length === 0 && (
-                <p className="py-10 text-center text-[13px] text-gray-400">아직 교환한 e쿠폰이 없습니다.</p>
-              )}
-              {purchasedCoupons.map((coupon) => (
-                <div
-                  key={coupon.id}
-                  onClick={() => {
-                    setIsRecentCouponsOpen(false);
-                    setSelectedUserCoupon(coupon);
-                  }}
-                  className={`p-3 rounded-2xl border transition-all cursor-pointer flex gap-3 ${
-                    coupon.isUsed ? 'border-gray-200 opacity-60 bg-gray-50' : 'border-amber-200 bg-white hover:shadow-sm'
-                  }`}
-                >
-                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
-                    <img src={coupon.imageUrl} alt={coupon.name} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
-                        {coupon.brand}
-                      </span>
-                      <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${
-                        coupon.isUsed ? 'bg-gray-200 text-gray-600' : 'bg-emerald-500 text-white'
-                      }`}>
-                        {coupon.isUsed ? '사용 완료' : '사용 가능'}
-                      </span>
-                    </div>
-                    <div className="text-[13px] font-bold text-gray-900 truncate mt-0.5">{coupon.name}</div>
-                    <div className="text-[10px] text-gray-400 mt-1 flex items-center justify-between">
-                      <span>~ {formatDate(coupon.expiresAt)}</span>
-                      <span className="font-bold text-gray-700 flex items-center">
-                        바코드 보기 <ChevronRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 5. 방금 발급받은 쿠폰 · 6. 내 쿠폰함 */}
+      <CouponDetailModal coupon={selectedUserCoupon} onClose={() => setSelectedUserCoupon(null)} />
+      <MyCouponBox isOpen={isRecentCouponsOpen} onClose={() => setIsRecentCouponsOpen(false)} />
     </div>
   );
 };

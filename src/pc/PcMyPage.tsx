@@ -1,11 +1,12 @@
 import React, { useRef, useState } from 'react';
 import {
-  Bell, Camera, ChevronRight, Gift, Heart, Loader2, MessageSquareText, Pencil, Scale, Settings, ShieldCheck, Tag, Wallet,
+  Bell, Camera, ChevronRight, Gift, Ticket, Heart, Loader2, MessageSquareText, Pencil, Scale, Settings, ShieldCheck, Tag, Wallet,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { MyBookmarksModal } from '../components/my/MyBookmarksModal';
 import { MyReviewsModal } from '../components/my/MyReviewsModal';
 import { PointHistoryModal } from '../components/my/PointHistoryModal';
+import { MyCouponBox } from '../components/coupon/MyCouponBox';
 import { EditNicknameModal } from '../components/my/EditNicknameModal';
 import { DEFAULT_AVATAR, compressImageFile } from '../utils/avatars';
 import { PcContainer } from './PcUi';
@@ -24,6 +25,7 @@ export const PcMyPage: React.FC = () => {
   } = useApp();
 
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
+  const [isCouponBoxOpen, setIsCouponBoxOpen] = useState(false);
   const [isReviewsOpen, setIsReviewsOpen] = useState(false);
   const [isPointHistoryOpen, setIsPointHistoryOpen] = useState(false);
   const [isEditNicknameOpen, setIsEditNicknameOpen] = useState(false);
@@ -68,7 +70,8 @@ export const PcMyPage: React.FC = () => {
     {
       title: '혜택 · 소식',
       items: [
-        { label: 'e쿠폰 상점 · 내 쿠폰함', sub: unusedCoupons > 0 ? `${unusedCoupons}개 보유` : '포인트로 교환하기', icon: Gift, action: () => setActiveTab('coupon') },
+        { label: '내 쿠폰함', sub: `${unusedCoupons}개 보유`, icon: Ticket, action: () => setIsCouponBoxOpen(true) },
+        { label: 'e쿠폰 상점', sub: '포인트로 교환하기', icon: Gift, action: () => setActiveTab('coupon') },
         { label: '포인트 적립 · 사용 내역', sub: `${userPoints.toLocaleString()}P`, icon: Wallet, action: () => setIsPointHistoryOpen(true) },
         { label: '편의점·마트 행사소식', sub: `${savedSaleIds.length}개 찜`, icon: Tag, action: () => setActiveTab('calendar') },
       ],
@@ -187,6 +190,7 @@ export const PcMyPage: React.FC = () => {
 
       <MyBookmarksModal isOpen={isBookmarksOpen} onClose={() => setIsBookmarksOpen(false)} />
       <MyReviewsModal isOpen={isReviewsOpen} onClose={() => setIsReviewsOpen(false)} />
+      <MyCouponBox isOpen={isCouponBoxOpen} onClose={() => setIsCouponBoxOpen(false)} />
       <PointHistoryModal isOpen={isPointHistoryOpen} onClose={() => setIsPointHistoryOpen(false)} />
       <EditNicknameModal isOpen={isEditNicknameOpen} onClose={() => setIsEditNicknameOpen(false)} />
     </div>

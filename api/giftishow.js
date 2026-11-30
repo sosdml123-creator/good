@@ -29,6 +29,12 @@ const AUTH_CODE = (process.env.GIFTISHOW_AUTH_CODE || '').trim();
 const AUTH_TOKEN = (process.env.GIFTISHOW_AUTH_TOKEN || '').trim();
 const BIZ_USER_ID = (process.env.GIFTISHOW_USER_ID || '').trim();
 const CALLBACK_NO = String(process.env.GIFTISHOW_CALLBACK_NO || '').replace(/\D/g, '');
+// 수신번호는 휴대폰 번호만 받습니다(아니면 ERR0817). gubun=I 는 문자를 보내지 않으므로 형식만 맞으면 됩니다.
+const isMobileNo = (v) => /^01\d{8,9}$/.test(v);
+const RECEIVER_NO =
+  [String(process.env.GIFTISHOW_RECEIVER_NO || '').replace(/\D/g, ''), CALLBACK_NO].find(isMobileNo) || '01000000000';
+// 번호 오류 원인 확인용 (번호 자체는 남기지 않고 앞 3자리·자릿수만)
+const maskNo = (v) => `${v.slice(0, 3)}*${v.length}`;
 
 // 포인트 위변조·오남용 시 비즈머니 손실을 제한하는 안전장치 (1P = 1원)
 const MAX_PRICE = Number(process.env.GIFTISHOW_MAX_PRICE) || 10000;
@@ -257,7 +263,7 @@ async function exchange(user, goodsCode) {
       mms_title: '신상픽',
       mms_msg: '신상픽 포인트 교환 e쿠폰',
       callback_no: CALLBACK_NO,
-      phone_no: CALLBACK_NO,
+      phone_no: RECEIVER_NO,
       tr_id: trId,
       user_id: BIZ_USER_ID,
       gubun: 'I',
@@ -290,7 +296,7 @@ async function exchange(user, goodsCode) {
   // 최상위 코드 실패: API 호출 실패 (비즈머니 미차감)
   if (send?.code !== '0000') {
     console.error('[giftishow send failed]', trId, send?.code, send?.message);
-    return failed(await refund(`${send?.code} ${send?.message || ''}`));
+    return failed(await refund(`${send?.code} ${send?.message || ''} [callback ${maskNo(CALLBACK_NO)} receiver ${maskNo(RECEIVER_NO)}]`));
   }
 
   const inner = send.result || {};

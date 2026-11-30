@@ -8,6 +8,7 @@ import { EditNicknameModal } from './EditNicknameModal';
 import { DEFAULT_AVATAR, compressImageFile } from '../../utils/avatars';
 import { useT } from '../../i18n';
 import { IS_TOSS } from '../../utils/toss';
+import { MyCouponBox } from '../coupon/MyCouponBox';
 
 export const MyPageView: React.FC = () => {
   const { 
@@ -30,6 +31,7 @@ export const MyPageView: React.FC = () => {
   const [isBookmarksOpen, setIsBookmarksOpen] = useState(false);
   const [isReviewsOpen, setIsReviewsOpen] = useState(false);
   const [isPointHistoryOpen, setIsPointHistoryOpen] = useState(false);
+  const [isCouponBoxOpen, setIsCouponBoxOpen] = useState(false);
 
   // 포인트 적립 알림을 눌러 들어오면 포인트 내역을 바로 엽니다
   useEffect(() => {
@@ -74,6 +76,8 @@ export const MyPageView: React.FC = () => {
     }
   };
 
+  const unusedCouponCount = purchasedCoupons.filter(c => !c.isUsed).length;
+
   const menuItems = [
     { label: '내가 쓴 리뷰', sub: t('{n}개', { n: myReviewsCount }), action: () => setIsReviewsOpen(true) },
     { label: '찜한 제품', sub: t('{n}개', { n: bookmarkedIds.length }), action: () => setIsBookmarksOpen(true) },
@@ -82,7 +86,10 @@ export const MyPageView: React.FC = () => {
     { label: '🔔 알림 설정', sub: t('푸시·댓글·좋아요·신제품'), action: () => openNotificationCenter('settings') },
     { label: '🛡️ 앱 알림 & 권한 안내', sub: t('마케팅·신제품·위치'), action: () => openPermissionModal() },
     { label: '포인트 적립 · 사용 내역', sub: `${userPoints.toLocaleString()}P`, hi: true, action: () => setIsPointHistoryOpen(true) },
-    ...(IS_TOSS ? [] : [{ label: '🎁 e쿠폰 상점 · 내 쿠폰함', sub: purchasedCoupons.filter(c => !c.isUsed).length > 0 ? t('{n}개 보유', { n: purchasedCoupons.filter(c => !c.isUsed).length }) : t('포인트로 교환하기'), hi: true, action: () => setActiveTab('coupon') }]),
+    ...(IS_TOSS ? [] : [
+      { label: '🎟️ 내 쿠폰함', sub: t('{n}개 보유', { n: unusedCouponCount }), hi: true, action: () => setIsCouponBoxOpen(true) },
+      { label: '🎁 e쿠폰 상점', sub: t('포인트로 교환하기'), hi: true, action: () => setActiveTab('coupon') },
+    ]),
     { label: '✏️ 닉네임 수정', sub: currentUser.displayName, action: () => setIsEditNicknameOpen(true) },
     { label: '설정', sub: t('알림·약관·계정관리'), action: () => setActiveTab('settings') },
   ];
@@ -262,6 +269,8 @@ export const MyPageView: React.FC = () => {
         isOpen={isReviewsOpen}
         onClose={() => setIsReviewsOpen(false)}
       />
+
+      <MyCouponBox isOpen={isCouponBoxOpen} onClose={() => setIsCouponBoxOpen(false)} />
 
       {/* Point History Modal */}
       <PointHistoryModal
