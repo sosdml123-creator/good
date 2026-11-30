@@ -458,6 +458,7 @@ export type ActiveTab =
   | 'event_detail'
   | 'ranking'
   | 'coupon'
+  | 'mycoupons'
   | 'calendar'
   | 'donki'
   | 'tteok'

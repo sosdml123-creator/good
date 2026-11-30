@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { X, Coins, Sparkles, TrendingUp, TrendingDown, HelpCircle, ChevronRight, PenTool, Gift } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { POINT_POLICY } from '../../constants/pointPolicy';
-import { PointTransaction } from '../../types';
 import { IS_TOSS } from '../../utils/toss';
 
 interface PointHistoryModalProps {
@@ -11,33 +10,21 @@ interface PointHistoryModalProps {
 }
 
 export const PointHistoryModal: React.FC<PointHistoryModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, userPoints, pointTransactions, setActiveTab } = useApp();
+  const { currentUser, userPoints, pointTransactions, refreshMyPointTransactions, setActiveTab } = useApp();
   const [filterType, setFilterType] = useState<'all' | 'earn' | 'use'>('all');
   const [showGuide, setShowGuide] = useState(false);
 
-  // Filter transactions for the current user
-  const userTransactions = useMemo(() => {
-    const list = pointTransactions.filter(
-      (tx) => tx.userId === currentUser.uid || tx.userName === currentUser.displayName
-    );
+  useEffect(() => {
+    if (isOpen) refreshMyPointTransactions();
+  }, [isOpen, currentUser.uid]);
 
-    // If no transactions exist yet for this user but user has points, provide a default welcome transaction
-    if (list.length === 0 && userPoints > 0) {
-      const defaultWelcomeTx: PointTransaction = {
-        id: `welcome_${currentUser.uid}`,
-        userId: currentUser.uid,
-        userName: currentUser.displayName,
-        type: 'reward',
-        amount: userPoints,
-        balanceAfter: userPoints,
-        reason: '신상픽 웰컴 가입 축하 포인트',
-        createdAt: currentUser.createdAt || '가입일'
-      };
-      return [defaultWelcomeTx];
-    }
-
-    return list;
-  }, [pointTransactions, currentUser, userPoints]);
+  // Filter transactions for the current user (최신 순)
+  const userTransactions = useMemo(
+    () => pointTransactions
+      .filter((tx) => tx.userId === currentUser.uid || tx.userName === currentUser.displayName)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [pointTransactions, currentUser]
+  );
 
   const filteredTransactions = useMemo(() => {
     if (filterType === 'earn') {

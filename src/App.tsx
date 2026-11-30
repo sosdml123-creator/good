@@ -33,6 +33,7 @@ const RankingView = lazy(() => import('./components/ranking/RankingView').then(m
 const AgriView = lazy(() => import('./components/agri/AgriView').then(m => ({ default: m.AgriView })));
 const TteokView = lazy(() => import('./components/tteok/TteokView').then(m => ({ default: m.TteokView })));
 const DonkiRankingView = lazy(() => import('./components/donki/DonkiRankingView').then(m => ({ default: m.DonkiRankingView })));
+const MyCouponsView = lazy(() => import('./components/coupon/MyCouponsView').then(m => ({ default: m.MyCouponsView })));
 const CouponShopView = lazy(() => import('./components/coupon/CouponShopView').then(m => ({ default: m.CouponShopView })));
 const LoginModal = lazy(() => import('./components/common/LoginModal').then(m => ({ default: m.LoginModal })));
 const AuthOnboardingView = lazy(() => import('./components/auth/AuthOnboardingView').then(m => ({ default: m.AuthOnboardingView })));
@@ -193,6 +194,7 @@ export const App: React.FC = () => {
             {activeTab === 'search' && <SearchModal />}
             {activeTab === 'ranking' && <RankingView />}
             {activeTab === 'coupon' && <CouponShopView />}
+            {activeTab === 'mycoupons' && <MyCouponsView />}
             {activeTab === 'donki' && <DonkiRankingView />}
             {activeTab === 'tteok' && <TteokView />}
             {activeTab === 'agri' && <AgriView />}

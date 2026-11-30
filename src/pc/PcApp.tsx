@@ -26,6 +26,7 @@ const Views = {
   PcCompare: lazy(() => import('./PcCompare').then(m => ({ default: m.PcCompare }))),
   PcNotifications: lazy(() => import('./PcNotifications').then(m => ({ default: m.PcNotifications }))),
   PcSettings: lazy(() => import('./PcSettings').then(m => ({ default: m.PcSettings }))),
+  MyCouponsView: lazy(() => import('../components/coupon/MyCouponsView').then(m => ({ default: m.MyCouponsView }))),
   PcCoupon: lazy(() => import('./PcCoupon').then(m => ({ default: m.PcCoupon }))),
   PcSale: lazy(() => import('./PcSale').then(m => ({ default: m.PcSale }))),
 };
@@ -291,6 +292,7 @@ export const PcApp: React.FC = () => {
     activeTab === 'alert_settings' ? <V.PcNotifications /> :
     activeTab === 'settings' ? <V.PcSettings /> :
     activeTab === 'coupon' ? <V.PcCoupon /> :
+    activeTab === 'mycoupons' ? <div className="max-w-[720px] w-full mx-auto"><V.MyCouponsView /></div> :
     activeTab === 'calendar' || (activeTab as string) === 'sale' ? <V.PcSale /> :
     activeTab === 'releases' ? <PcHome /> : // 출시 캘린더는 삭제됨: 예전 주소는 홈으로
     null;

@@ -14,7 +14,7 @@ import { ECouponDetail, ECouponItem, PurchasedECoupon } from '../../types';
 import { AdRewardStatus, couponThumbSrc, fetchAdRewardStatus, fetchCouponCatalog, fetchCouponDetail, getStoredCouponCatalog } from '../../services/couponApi';
 import { isNative, lastRewardedAdError, showRewardedAd } from '../../services/admobService';
 import { filterBySearch } from '../../utils/searchAlias';
-import { CouponDetailModal, MyCouponBox } from './MyCouponBox';
+import { CouponDetailModal } from './CouponDetailModal';
 
 const PAGE_SIZE = 20;
 const MAIN_CATEGORIES = ['커피/음료', '편의점', '베이커리/도넛', '치킨', '버거', '피자', '아이스크림', '외식'];
@@ -32,7 +32,8 @@ export const CouponShopView: React.FC = () => {
     purchaseCoupon,
     userPoints,
     applyServerPoints,
-    openLoginModal
+    openLoginModal,
+    setActiveTab
   } = useApp();
 
   // 광고 보고 포인트 받기 (보상형 광고는 앱에서만 지원)
@@ -112,7 +113,6 @@ export const CouponShopView: React.FC = () => {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isExchanging, setIsExchanging] = useState(false);
   const [selectedUserCoupon, setSelectedUserCoupon] = useState<PurchasedECoupon | null>(null);
-  const [isRecentCouponsOpen, setIsRecentCouponsOpen] = useState(false);
 
   const unusedCount = purchasedCoupons.filter(c => !c.isUsed).length;
 
@@ -241,12 +241,12 @@ export const CouponShopView: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setIsRecentCouponsOpen(true)}
+          onClick={() => setActiveTab('mycoupons')}
           className="flex items-center gap-1 px-2.5 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-full text-[11px] font-bold transition-colors"
-          title="교환한 e쿠폰 보기"
+          title="내 쿠폰함"
         >
           <Ticket className="w-3.5 h-3.5 text-amber-600" />
-          <span>내 쿠폰</span>
+          <span>내 쿠폰함</span>
           {unusedCount > 0 && (
             <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-black">
               {unusedCount}
@@ -547,9 +547,8 @@ export const CouponShopView: React.FC = () => {
         </div>
       )}
 
-      {/* 5. 방금 발급받은 쿠폰 · 6. 내 쿠폰함 */}
+      {/* 5. 방금 발급받은 쿠폰 */}
       <CouponDetailModal coupon={selectedUserCoupon} onClose={() => setSelectedUserCoupon(null)} />
-      <MyCouponBox isOpen={isRecentCouponsOpen} onClose={() => setIsRecentCouponsOpen(false)} />
     </div>
   );
 };

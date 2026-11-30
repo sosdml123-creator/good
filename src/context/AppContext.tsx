@@ -450,6 +450,7 @@ interface AppContextType {
   // 🎁 e쿠폰 스토어 (Point Shop)
   purchasedCoupons: PurchasedECoupon[];
   refreshPurchasedCoupons: () => Promise<void>;
+  refreshMyPointTransactions: () => Promise<void>;
   purchaseCoupon: (goodsCode: string) => Promise<PurchasedECoupon | null>;
   applyServerPoints: (balance?: number | null) => void;
   useCoupon: (purchasedCouponId: string) => Promise<void>;
@@ -3066,8 +3067,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (category && category !== '전체') params.set('cat', category);
     } else if (tab === 'ranking') {
       params.set('tab', 'ranking');
-    } else if (tab === 'coupon') {
-      params.set('tab', 'coupon');
+    } else if (tab === 'coupon' || tab === 'mycoupons') {
+      params.set('tab', tab);
     } else if (tab === 'calendar' || (tab as string) === 'sale') {
       params.set('tab', 'sale');
     } else if (tab === 'community') {
@@ -3211,7 +3212,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       activeTab === 'settings' || 
       activeTab === 'compare' || 
       activeTab === 'write' ||
-      activeTab === 'calendar'
+      activeTab === 'calendar' ||
+      activeTab === 'mycoupons'
     ) {
       const target = previousTab === activeTab ? 'home' : previousTab;
       setActiveTabState(target);
@@ -6130,11 +6132,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  // 서버에 기록된 내 포인트 내역(쿠폰 교환·환불, 관리자 지급 등)을 기기 내역에 합침
+  const refreshMyPointTransactions = async () => {
+    if (!supabase || currentUser.isAnonymous) return;
+    const { data, error } = await supabase
+      .from('point_transactions')
+      .select('*')
+      .eq('user_id', currentUser.uid)
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error || !data) return console.warn('[point] 내역 조회 실패:', error?.message);
+    const fromServer: PointTransaction[] = data.map((row: any) => ({
+      id: row.id,
+      userId: row.user_id,
+      userName: currentUser.displayName,
+      userAvatar: currentUser.photoURL,
+      type: row.type,
+      amount: row.amount,
+      balanceAfter: row.balance_after,
+      reason: row.reason || '',
+      createdAt: new Date(row.created_at).toLocaleString('ko-KR', {
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+      }),
+      adminMemo: row.admin_memo || undefined,
+    }));
+    const serverIds = new Set(fromServer.map(t => t.id));
+    setPointTransactions(prev => [...fromServer, ...prev.filter(t => !serverIds.has(t.id))]);
+  };
+
   // 🎁 e쿠폰 포인트 교환 (서버에서 포인트 차감 후 기프티쇼 쿠폰 발급)
   const purchaseCoupon = async (goodsCode: string): Promise<PurchasedECoupon | null> => {
     try {
       const result = await exchangeCoupon(goodsCode);
       applyServerPoints(result.balance);
+      refreshMyPointTransactions();
       if (result.needLogin) {
         openLoginModal();
         return null;
@@ -6494,6 +6525,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // 🎁 e쿠폰 스토어
         purchasedCoupons,
         refreshPurchasedCoupons,
+        refreshMyPointTransactions,
         purchaseCoupon,
         applyServerPoints,
         useCoupon,
